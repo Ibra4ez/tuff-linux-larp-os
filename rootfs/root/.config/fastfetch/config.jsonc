@@ -1,0 +1,12 @@
+{
+  "logo": {
+    "type": "file",
+    "source": "/etc/logo.txt",
+    "color": { "1": "white", "2": "green", "3": "yellow" }
+  },
+  "display": { "color": "green" },
+  "modules": [
+    "title", "separator", "os", "host", "kernel", "uptime", "shell",
+    "cpu", "gpu", "memory", "battery", "break", "colors"
+  ]
+}

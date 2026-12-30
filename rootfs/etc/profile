@@ -1,0 +1,6 @@
+export HOME=/root USER=root SHELL=/bin/sh PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export PS1='\u@\h:\w# '
+alias neofetch=fastfetch
+cd
+fastfetch
+echo "Type 'cmds' for a list of commands, 'poweroff' to shut down."

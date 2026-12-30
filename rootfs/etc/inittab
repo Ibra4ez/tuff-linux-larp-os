@@ -1,0 +1,4 @@
+::sysinit:/etc/rc
+tty1::respawn:-/bin/sh
+ttyS0::once:-/bin/sh
+::ctrlaltdel:/sbin/reboot

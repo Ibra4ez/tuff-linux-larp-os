@@ -1,0 +1,39 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the OS
+        run: docker run --rm -v "$PWD:/src" alpine:3.24 sh /src/build.sh
+      - name: Prepare the boot test
+        run: |
+          sudo chown -R "$USER" out
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends qemu-system-x86 ovmf
+          sudo chmod 666 /dev/kvm || true
+      - name: Boot from USB (UEFI)
+        run: python3 test.py uefi 256
+      - name: Boot from USB (old BIOS)
+        run: python3 test.py bios 64
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tuff-linux-larp-os
+          path: out/
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" out/tuff-linux-larp-os.img out/BOOTX64.EFI
+          --title "tuff linux larp os $GITHUB_REF_NAME"
+          --notes "Flash the .img to a USB stick, or copy BOOTX64.EFI to EFI/BOOT/ on a FAT32 stick. See the README."

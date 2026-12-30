@@ -1,0 +1,11 @@
+#!/bin/sh
+echo "fastfetch   system info
+free -m     memory use
+top         running programs
+ls cat vi   look at and edit files (they live in RAM and vanish at power-off)
+reboot      restart
+poweroff    shut down
+
+Everything else:"
+busybox --list | tr '\n' ' '
+echo
