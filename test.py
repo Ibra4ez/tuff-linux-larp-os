@@ -13,7 +13,8 @@ cmd = ["qemu-system-x86_64", "-m", ram, "-smp", "4", "-net", "none",
        "-device", "usb-storage,drive=stick,bootindex=0"]
 if os.access("/dev/kvm", os.W_OK):
     cmd += ["-enable-kvm", "-cpu", "host"]
-if mode == "uefi":
+if mode == "uefi":  # a high-resolution laptop panel
+    cmd += ["-vga", "none", "-device", "VGA,xres=2880,yres=1800,vgamem_mb=64"]
     cmd += ["-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
             "-drive", "if=pflash,format=raw,snapshot=on,file=/usr/share/OVMF/OVMF_VARS_4M.fd"]
 

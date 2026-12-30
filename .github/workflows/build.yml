@@ -12,7 +12,16 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      - name: Reuse the last image if nothing in the OS changed
+        id: image
+        uses: actions/cache@v6
+        with:
+          path: |
+            out/tuff-linux-larp-os.img
+            out/BOOTX64.EFI
+          key: image-${{ hashFiles('build.sh', 'kernel.config', 'devnodes.list', 'rootfs/**') }}
       - name: Build the OS
+        if: steps.image.outputs.cache-hit != 'true'
         run: docker run --rm -v "$PWD:/src" alpine:3.24 sh /src/build.sh
       - name: Prepare the boot test
         run: |
@@ -20,15 +29,31 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq --no-install-recommends qemu-system-x86 ovmf
           sudo chmod 666 /dev/kvm || true
-      - name: Boot from USB (UEFI)
-        run: python3 test.py uefi 256
-      - name: Boot from USB (old BIOS)
-        run: python3 test.py bios 64
+      - name: Boot from USB (UEFI and old BIOS, side by side)
+        run: |
+          python3 test.py uefi 256 & uefi=$!
+          python3 test.py bios 64 & bios=$!
+          failed=0
+          wait $uefi || failed=1
+          wait $bios || failed=1
+          exit $failed
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: tuff-linux-larp-os
           path: out/
+      - name: Upload UEFI screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/uefi-typed.png
+          archive: false
+      - name: Upload BIOS screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/bios-typed.png
+          archive: false
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
