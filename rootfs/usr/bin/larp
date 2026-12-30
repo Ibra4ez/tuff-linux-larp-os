@@ -1,0 +1,50 @@
+#!/bin/sh
+# Pure show: pretends to compile the OS at power on and to un-compile it at
+# power off. Started from /etc/inittab. The file names are real kernel sources,
+# listed by build.sh.
+LIST=/usr/share/larp/files
+LIMIT=5        # never hold up the machine longer than this many seconds
+G='\033[1;32m' W='\033[1;37m' Y='\033[1;33m' N='\033[0m'
+
+say() { printf "  $G%-7s$N %s\n" "$1" "$2"; }
+now() { read -r up _ < /proc/uptime; echo "${up%.*}"; }
+
+# Prints one line per file read from stdin, stopping when time is up.
+roll() { # tag suffix
+    end=$(($(now) + LIMIT))
+    while read -r file; do
+        say "$1" "$file.$2"
+        sleep 0.02
+        [ "$(now)" -lt "$end" ] || break
+    done
+}
+
+case $1 in
+on)
+    clear
+    printf "$W%s$N\n" "tuff@larp:/usr/src/tuff-linux# make -j$(nproc) world"
+    say HOSTCC scripts/basic/fixdep
+    say GEN include/generated/tuff.h
+    roll CC o < "$LIST"
+    for step in "AR built-in.a" "LD vmlinux" "SORTTAB vmlinux" "XZ vmlinux.bin.xz" \
+                "BUILD arch/x86/boot/bzImage" "INSTALL fastfetch"; do
+        say "${step%% *}" "${step#* }"
+        sleep 0.15
+    done
+    printf "$Y%s$N\n" "Kernel: arch/x86/boot/bzImage is ready  (#1337)"
+    sleep 0.8
+    clear
+    ;;
+off)
+    sleep 0.3   # let the shell print its last prompt first
+    clear
+    printf "$W%s$N\n" "tuff@larp:/usr/src/tuff-linux# make -j$(nproc) unworld"
+    say UNLINK vmlinux
+    tac "$LIST" | roll RM o
+    say CLEAN include/generated
+    say CLEAN .
+    printf "$Y%s$N\n" "tuff linux larp os has been un-compiled. stay tuff."
+    sleep 1
+    ;;
+*) echo "usage: larp on|off" ;;
+esac

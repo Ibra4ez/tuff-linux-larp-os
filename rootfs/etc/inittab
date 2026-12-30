@@ -1,4 +1,6 @@
 ::sysinit:/etc/rc
+tty1::wait:/usr/bin/larp on
 tty1::respawn:-/bin/sh
 ttyS0::once:-/bin/sh
 ::ctrlaltdel:/sbin/reboot
+::shutdown:/usr/bin/larp off

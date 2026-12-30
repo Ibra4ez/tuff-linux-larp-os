@@ -3,6 +3,7 @@ echo "fastfetch   system info
 free -m     memory use
 top         running programs
 ls cat vi   look at and edit files (they live in RAM and vanish at power-off)
+larp on     watch the "compiling" show again
 reboot      restart
 poweroff    shut down
 

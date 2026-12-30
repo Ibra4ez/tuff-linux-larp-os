@@ -21,6 +21,9 @@ Get the files from [Releases](../../releases). Pick one way:
 2. Restart into the BIOS/UEFI settings and turn **Secure Boot off** (this kernel is not signed).
 3. Restart, open the boot menu, and pick the USB stick.
 
+The OS pretends to compile itself at power on and to un-compile itself at power off. That is pure show, takes a few seconds
+each way and lives in [`larp`](rootfs/usr/bin/larp).
+
 fastfetch runs by itself. Type `cmds` to list commands and `poweroff` to shut down. Turn Secure Boot back on afterwards.
 
 ## How it is built

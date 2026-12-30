@@ -27,7 +27,7 @@ jobs:
         run: |
           sudo chown -R "$USER" out
           sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends qemu-system-x86 ovmf
+          sudo apt-get install -yq --no-install-recommends qemu-system-x86 ovmf imagemagick
           sudo chmod 666 /dev/kvm || true
       - name: Boot from USB (UEFI and old BIOS, side by side)
         run: |
@@ -42,17 +42,35 @@ jobs:
         with:
           name: tuff-linux-larp-os
           path: out/
-      - name: Upload UEFI screenshot
+      - name: Upload uefi-typed picture
         if: always()
         uses: actions/upload-artifact@v7
         with:
           path: out/uefi-typed.png
           archive: false
-      - name: Upload BIOS screenshot
+      - name: Upload uefi-power-on picture
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          path: out/bios-typed.png
+          path: out/uefi-power-on.png
+          archive: false
+      - name: Upload uefi-power-off picture
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/uefi-power-off.png
+          archive: false
+      - name: Upload bios-power-on picture
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/bios-power-on.png
+          archive: false
+      - name: Upload bios-power-off picture
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/bios-power-off.png
           archive: false
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')

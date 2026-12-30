@@ -20,6 +20,13 @@ fetch() { # url sha256 file
     echo "$2  $3" | sha256sum -c -
 }
 
+# The kernel source downloads and unpacks while fastfetch compiles.
+{
+    fetch "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$KERNEL.tar.xz" "$KERNEL_SHA" linux.tar.xz
+    tar xf linux.tar.xz
+} &
+kernel_source=$!
+
 echo "== fastfetch"
 fetch "https://github.com/fastfetch-cli/fastfetch/archive/refs/tags/$FASTFETCH.tar.gz" \
     "$FASTFETCH_SHA" fastfetch.tar.gz
@@ -51,11 +58,18 @@ awk 'BEGIN { print "" }
      /^[0-9a-f]/ { v = $1; keep = v ~ /^(1002|10de|8086|1234|15ad|1af4|1b36)$/; if (keep) print; next }
      keep && (v != "8086" || /Graphics|Arc|Iris/)' \
     /usr/share/hwdata/pci.ids > rootfs/usr/share/hwdata/pci.ids
+# About 160 real file names, evenly spread, for the power on/off show (/usr/bin/larp).
+wait "$kernel_source"
+mkdir -p rootfs/usr/share/larp
+(cd "linux-$KERNEL" && find init kernel mm lib fs/proc fs/sysfs arch/x86/kernel arch/x86/mm \
+    drivers/acpi drivers/tty drivers/usb/core drivers/usb/host drivers/hid drivers/input \
+    -name '*.c' ! -path '*test*' | sort | sed 's/\.c$//') > sources.txt
+awk -v n="$(wc -l < sources.txt)" 'int(NR * 160 / n) != int((NR - 1) * 160 / n)' \
+    sources.txt > rootfs/usr/share/larp/files
+[ "$(wc -l < rootfs/usr/share/larp/files)" -eq 160 ]
 du -ak rootfs | sort -n | tail -8
 
 echo "== kernel"
-fetch "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$KERNEL.tar.xz" "$KERNEL_SHA" linux.tar.xz
-tar xf linux.tar.xz
 cd "linux-$KERNEL"
 export ARCH=x86_64 KBUILD_BUILD_USER=tuff KBUILD_BUILD_HOST=larp
 make KCONFIG_ALLCONFIG=/src/kernel.config allnoconfig

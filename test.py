@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boot the image from an emulated USB stick, type on an emulated USB keyboard,
 and check fastfetch, memory use and shutdown. Usage: test.py uefi|bios RAM_MB"""
-import os, re, socket, subprocess, sys, time
+import glob, os, re, socket, subprocess, sys, time
 
 mode, ram = sys.argv[1], sys.argv[2]
 sock, log = f"/tmp/{mode}.sock", f"out/{mode}-serial.log"
@@ -30,9 +30,11 @@ def fail(why):
     print(output()[-6000:])
     sys.exit(f"{mode}: FAILED: {why}")
 
-def wait(pattern, secs):
+def wait(pattern, secs, film=None):
     end = time.time() + secs
     while time.time() < end:
+        if film:
+            frame(film)
         m = re.search(pattern, output(), re.S)
         if m:
             return m
@@ -55,7 +57,26 @@ def usb_type(text):
 def screenshot(name):
     monitor(f"screendump {os.getcwd()}/out/{mode}-{name}.png -f png")
 
-wait(r"OS: tuff linux larp os.*Memory: .*Type 'cmds'", 180)
+def frame(name):
+    """One picture of the running show; the last few become a film strip."""
+    try:
+        screenshot(f"{name}{int(time.time() * 10) % 1000000:06d}")
+    except OSError:
+        pass  # the VM has just switched off
+    time.sleep(0.4)
+
+def film_strip(name, count):
+    shots = [s for s in sorted(glob.glob(f"out/{mode}-{name}[0-9]*.png"))
+             if b"IEND" in open(s, "rb").read()[-12:]]  # skip any cut short by power off
+    if len(shots) < count:
+        fail(f"only {len(shots)} pictures of power {name}")
+    subprocess.run(["montage", *shots[-count:], "-resize", "1100x", "-tile", "2x",
+                    "-geometry", "+6+6", f"out/{mode}-power-{name}.png"], check=True)
+    for shot in shots:
+        os.remove(shot)
+
+wait(r"OS: tuff linux larp os.*Memory: .*Type 'cmds'", 180, film="on")
+film_strip("on", 6)
 time.sleep(2)
 screenshot("boot")
 
@@ -70,11 +91,17 @@ screenshot("typed")
 vm.stdin.write(b"grep -c Kernel /tmp/kbd; echo KBD-$((40+2))\n"); vm.stdin.flush()
 wait(r"\n1\r?\nKBD-42", 20)
 
+# What the shows print, checked over the serial port.
+vm.stdin.write(b"larp on; larp off; echo LARP-$((40+2))\n"); vm.stdin.flush()
+wait(r"  CC\S* +\S+/\S+\.o.*bzImage is ready.*  RM\S* +\S+/\S+\.o.*un-compiled.*LARP-42", 40)
+
 usb_type("poweroff\n")
-try:
-    vm.wait(30)
-except subprocess.TimeoutExpired:
-    fail("poweroff did not shut the machine down")
+start = time.time()
+while vm.poll() is None:
+    if time.time() - start > 40:
+        fail("poweroff did not shut the machine down")
+    frame("off")
+film_strip("off", 6)
 
 line = f"{mode}: OK with {ram} MB RAM: {(total - avail) / 1024:.1f} MB in use, {avail / 1024:.1f} MB available"
 print(output()); print(line)
